@@ -4,7 +4,7 @@
 
 基于 [Petex 1.1.0](https://github.com/iebb/petex) 的独立桌面测试项目。保留原有 Codex V2 精灵表播放及基础交互；角落窥视和鱼眼贴脸保存在本地候选库，不进入软件构建。
 
-**Windows 实机安装与桌面交互仍待验收。** 实际构建结果和安装包以本私有仓库的 Actions 成功记录为准。
+**Windows x64 安装包已构建成功，Windows 实机安装与桌面交互仍待验收。** [下载私有测试安装包](https://github.com/57492/mianmian/actions/runs/42499340055/artifacts/13624542682)，校验与安装步骤见 [Windows测试步骤.md](Windows测试步骤.md)。
 
 ## 角色和首次运行
 
