@@ -1,0 +1,17 @@
+node_modules/
+release/
+test-results/
+playwright-report/
+.DS_Store
+app/native/
+.npm-cache/
+.electron-cache/
+runtime-data/
+*.log
+.env
+.env.*
+*.pem
+*.p12
+*.pfx
+action-candidates/*
+!action-candidates/README.md

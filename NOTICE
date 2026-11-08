@@ -1,0 +1,11 @@
+Petex
+Copyright 2026 iebb
+
+Licensed under the Apache License, Version 2.0.
+Imported pet artwork is owned by its respective authors.
+Upstream Petex does not include imported user artwork.
+
+Mianmian Desktop is a modified test project based on Petex 1.1.0.
+This private test project bundles separately authorized character artwork;
+the Apache-2.0 code license does not grant rights to that artwork.
+See ASSET-RIGHTS.md.
