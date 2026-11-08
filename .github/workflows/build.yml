@@ -1,0 +1,42 @@
+name: Windows x64 test installer
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Verify authorized character assets are present
+        run: node scripts/check-mianmian-assets.cjs
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run source checks
+        run: npm run check
+      - name: Build Windows x64 NSIS installer
+        run: npm run dist:win -- --x64
+      - name: Verify packaged source, character and native dependencies
+        run: npm run verify:package -- win32 x64
+      - name: Record SHA256
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem release -Filter *.exe -File)
+          if ($files.Count -ne 1) { throw "Expected one installer, found $($files.Count)" }
+          $hash = (Get-FileHash $files[0].FullName -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($files[0].Name)" | Set-Content -Encoding utf8 release/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mianmian-Desktop-0.1.0-Windows-x64
+          path: |
+            release/*.exe
+            release/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
