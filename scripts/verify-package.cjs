@@ -28,11 +28,11 @@ function verify(platform, arch) {
   for (const file of ['LICENSE', 'NOTICE', 'ASSET-RIGHTS.md']) assert.ok(fs.readFileSync(file).equals(asar.extractFile(paths.archive, file)), `Missing ${file}`);
   const entries = asar.listPackage(paths.archive);
   assert.ok(!entries.some(file => /(?:^|[\\/])action-candidates(?:[\\/]|$)/.test(file)), 'Candidate actions must not be bundled');
-  const pet = JSON.parse(asar.extractFile(paths.archive, 'assets/pets/xingxun/pet.json'));
+  const pet = JSON.parse(asar.extractFile(paths.archive, path.join('assets', 'pets', 'xingxun', 'pet.json')));
   assert.equal(pet.id, 'xingxun');
   assert.equal(pet.displayName, '绵绵');
   assert.equal(pet.spriteVersionNumber, 2);
-  const spriteHash = crypto.createHash('sha256').update(asar.extractFile(paths.archive, 'assets/pets/xingxun/spritesheet.webp')).digest('hex');
+  const spriteHash = crypto.createHash('sha256').update(asar.extractFile(paths.archive, path.join('assets', 'pets', 'xingxun', 'spritesheet.webp'))).digest('hex');
   assert.equal(spriteHash, '4e3081930637b04a48a6051d079f3feffa8f324e24bc5a6e8b8958e47f06dc4d', 'Packaged sprite must match the protected original');
   const native = entries.find(file => file.includes(`sharp-${platform}-${arch}`) && file.endsWith('.node'));
   assert.ok(native && fs.existsSync(`${paths.archive}.unpacked${native}`), 'Correct native image library must be unpacked');
