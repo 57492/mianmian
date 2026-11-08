@@ -1,4 +1,6 @@
-# 绵绵 Desktop 0.1.0
+# 绵绵
+
+绵绵 Desktop 0.1.0
 
 基于 [Petex 1.1.0](https://github.com/iebb/petex) 的独立桌面测试项目。保留原有 Codex V2 精灵表播放及基础交互；角落窥视和鱼眼贴脸保存在本地候选库，不进入软件构建。
 

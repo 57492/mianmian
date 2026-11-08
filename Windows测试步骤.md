@@ -2,7 +2,7 @@
 
 前提：必须先取得实际构建成功的 Windows x64 EXE、对应 SHA256 和构建记录。从私有仓库的成功 Actions 记录下载 `Mianmian-Desktop-0.1.0-Windows-x64` 产物并解压；不要把源码压缩包当作安装包。
 
-构建入口：https://github.com/57492/Mianmian-Desktop/actions/workflows/build.yml （需使用有仓库权限的账号登录）。产物保留 14 天。
+构建入口：https://github.com/57492/mianmian/actions/workflows/build.yml （需使用有仓库权限的账号登录）。产物保留 14 天。
 
 1. 下载私有渠道提供的 EXE 和 SHA256 文件。在 PowerShell 运行 `Get-FileHash -Algorithm SHA256 "安装包路径"`，与提供的 SHA256 比较。
 2. 双击安装，按安装器提示完成安装。未签名的测试版可能触发 Windows 的发布者或 SmartScreen 提示；先核对文件来源和哈希，遵循公司设备管理规定。
