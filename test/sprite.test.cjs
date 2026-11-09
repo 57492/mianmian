@@ -2,7 +2,11 @@ const {test}=require('node:test');const assert=require('node:assert/strict');con
 const sprite=fs.readFile(require.resolve('../app/renderer/sprite.js'),'utf8').then(source=>import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`));
 test('Codex animation timings stay within used cells and wrap at the end',async()=>{
   const {ANIMATIONS,animationFrame}=await sprite;
-  assert.deepEqual(animationFrame('idle',279),{row:0,frame:0});assert.deepEqual(animationFrame('idle',280),{row:0,frame:1});
+  assert.deepEqual(ANIMATIONS.idle.durations,[183,183,184,183,183,184]);
+  assert.equal(ANIMATIONS.idle.durations.reduce((a,b)=>a+b,0),1100);
+  assert.deepEqual(animationFrame('idle',182),{row:0,frame:0});assert.deepEqual(animationFrame('idle',183),{row:0,frame:1});
+  assert.deepEqual(ANIMATIONS['running-left'].durations,[120,120,120,120,120,120,120,220]);
+  assert.deepEqual(ANIMATIONS['running-right'].durations,[120,120,120,120,120,120,120,220]);
   for(const [name,animation] of Object.entries(ANIMATIONS)){
     const duration=animation.durations.reduce((a,b)=>a+b,0);
     assert.equal(animationFrame(name,duration-1).frame,animation.durations.length-1);

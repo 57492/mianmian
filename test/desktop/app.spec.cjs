@@ -215,7 +215,7 @@ test('Store mode hides and blocks Codex imports while retaining file imports',as
 
 test('changes every app language and translates native menus and import errors',async()=>{
   const {messages}=require('../../app/locales.js');
-  await application.evaluate(({Menu})=>{const original=Menu.buildFromTemplate;Menu.buildFromTemplate=function(template){const menu=original.call(this,template);if(template[0]?.label?.startsWith('Petex ·'))globalThis.testTray=menu;return menu;};});
+  await application.evaluate(({Menu})=>{const original=Menu.buildFromTemplate;Menu.buildFromTemplate=function(template){const menu=original.call(this,template);if(template[0]?.enabled===false&&Array.isArray(template[1]?.submenu)&&template[1].submenu.every(item=>item.type==='radio'))globalThis.testTray=menu;return menu;};});
   for(const language of ['zh-Hans','zh-Hant','ja','es','fr','en-GB']){
     await settingsPage.locator('#language').selectOption(language);
     await expect(settingsPage.locator('#done')).toHaveText(messages[language].done);
@@ -255,7 +255,7 @@ test('exports an individual pet and restores a library backup through the import
 
 test('tray selection switches pets and the global shortcut respects manual visibility',async()=>{
   await application.evaluate(({Menu,globalShortcut})=>{
-    const build=Menu.buildFromTemplate;Menu.buildFromTemplate=function(template){const menu=build.call(this,template);if(template[0]?.label?.startsWith('Petex ·'))globalThis.testTray=menu;return menu;};
+    const build=Menu.buildFromTemplate;Menu.buildFromTemplate=function(template){const menu=build.call(this,template);if(template[0]?.enabled===false&&Array.isArray(template[1]?.submenu)&&template[1].submenu.every(item=>item.type==='radio'))globalThis.testTray=menu;return menu;};
     globalShortcut.register=(key,callback)=>{globalThis.testShortcut=callback;return true;};globalShortcut.unregister=()=>{};
   });
   await settingsPage.getByRole('button',{name:'Import from Codex'}).click();
@@ -265,6 +265,7 @@ test('tray selection switches pets and the global shortcut respects manual visib
   await expect(settingsPage.locator('h1')).toHaveText('Miso');
   await settingsPage.locator('#shortcut').check({force:true});
   await expect(settingsPage.locator('#shortcut-description')).toContainText(process.platform==='darwin'?'⌘⇧P':'Ctrl+Shift+P');
+  await expect.poll(()=>application.evaluate(()=>typeof globalThis.testShortcut)).toBe('function');
   await application.evaluate(()=>globalThis.testShortcut());
   await expect.poll(()=>settingsPage.evaluate(async()=>(await window.pedex.getState()).settings.visible)).toBe(false);
   await application.evaluate(()=>globalThis.testShortcut());
@@ -310,6 +311,7 @@ test('hides for another fullscreen app and restores the pet after it closes',asy
   let locked=idleState==='locked';
   if(process.platform==='darwin'){const {execFileSync}=require('node:child_process');locked=locked||execFileSync(path.join(__dirname,'../../app/native/fullscreen-darwin-'+process.arch),{input:'0 0 0 1 1\n',encoding:'utf8'}).trim()==='-1';}
   test.skip(locked,'Foreground window interactions require an unlocked desktop.');
+  expect((await settingsPage.evaluate(()=>window.pedex.getState())).fullscreenAvailable,'Native fullscreen helper must be available').toBe(true);
   await expect(settingsPage.locator('#hideFullscreen')).toBeEnabled();
   await settingsPage.locator('#hideFullscreen').check({force:true});
   let external,child;
@@ -324,6 +326,11 @@ test('hides for another fullscreen app and restores the pet after it closes',asy
     const fixture=path.join(root,'fullscreen-app.cjs');
     await fs.writeFile(fixture,`const {app,BrowserWindow}=require('electron');app.whenReady().then(()=>{const win=new BrowserWindow({fullscreen:true,frame:false});win.loadURL('data:text/html,<title>Fullscreen fixture</title>');win.once('ready-to-show',()=>{win.show();win.focus();});});`);
     external=await electron.launch({executablePath:require('electron'),args:[fixture]});
+    await expect.poll(()=>external.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().some(win=>win.isVisible()&&win.isFocused()&&win.isFullScreen())),{timeout:10000,message:'Fullscreen fixture must be the focused fullscreen window'}).toBe(true);
+    const probe=await external.evaluate(({BrowserWindow,screen})=>{const win=BrowserWindow.getFocusedWindow();return {focused:!!win,bounds:win?.getBounds(),display:screen.dipToScreenRect(null,screen.getDisplayMatching(win.getBounds()).bounds)};});
+    const {execFileSync}=require('node:child_process');
+    const d=probe.display, result=execFileSync(path.join(__dirname,'../../app/native/fullscreen-win32-'+process.arch+'.exe'),{input:`${process.pid} ${d.x} ${d.y} ${d.width} ${d.height}\n`,encoding:'utf8'}).trim();
+    console.log('Fullscreen fixture probe:',JSON.stringify({...probe,nativeResult:result}));
   }
   try {
     await expect.poll(()=>settingsPage.evaluate(async()=>(await window.pedex.getState()).fullscreenHidden),{timeout:20000}).toBe(true);

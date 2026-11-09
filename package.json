@@ -1,6 +1,6 @@
 {
   "name": "mianmian-desktop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Mianmian Desktop, based on Petex 1.1.0",
   "main": "app/main.cjs",
@@ -96,7 +96,7 @@
   },
   "dependencies": {
     "adm-zip": "^0.6.1",
-    "sharp": "^0.35.4"
+    "sharp": "0.35.5"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

@@ -1,6 +1,6 @@
 // Codex atlas: eight columns, 192 × 208 cells. Version 2 adds 16 gaze poses.
 export const ANIMATIONS = {
-  idle: {row: 0, durations: [280,110,110,140,140,320]},
+  idle: {row: 0, durations: [183,183,184,183,183,184]},
   'running-right': {row: 1, durations: [120,120,120,120,120,120,120,220]},
   'running-left': {row: 2, durations: [120,120,120,120,120,120,120,220]},
   waving: {row: 3, durations: [140,140,140,280]},
