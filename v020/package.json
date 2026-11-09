@@ -1,0 +1,20 @@
+{
+  "name": "mianmian-desktop-v020-test",
+  "version": "0.2.0",
+  "private": true,
+  "description": "绵绵 Desktop V0.2 测试版",
+  "author": "Mianmian Desktop contributors",
+  "main": "main.cjs",
+  "devDependencies": { "electron": "44.9.1", "electron-builder": "26.15.3" },
+  "build": {
+    "appId": "local.mianmian.desktop.v020.test",
+    "productName": "绵绵 Desktop V0.2 Test",
+    "asar": true,
+    "npmRebuild": false,
+    "files": ["main.cjs", "preload.cjs", "index.html", "sprite.js", "assets/pet.json", "assets/spritesheet.webp", "upstream/LICENSE", "package.json"],
+    "directories": { "output": "release" },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true },
+    "artifactName": "Mianmian-Desktop-0.2.0-test-${arch}-setup.${ext}"
+  }
+}
