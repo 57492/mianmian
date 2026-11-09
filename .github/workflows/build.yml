@@ -1,4 +1,4 @@
-name: Windows x64 test installer
+name: Windows x64 V0.2 test installer
 on:
   workflow_dispatch:
 permissions:
@@ -15,28 +15,29 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Verify authorized character assets are present
-        run: node scripts/check-mianmian-assets.cjs
-      - name: Install locked dependencies
+      - name: Install existing locked build tools
         run: npm ci
-      - name: Run source checks
-        run: npm run check
-      - name: Build Windows x64 NSIS installer
-        run: npm run dist:win -- --x64
-      - name: Verify packaged source, character and native dependencies
-        run: npm run verify:package -- win32 x64
-      - name: Record SHA256
+      - name: Check PoC JavaScript and original character
         shell: pwsh
         run: |
-          $files = @(Get-ChildItem release -Filter *.exe -File)
+          node --check v020/main.cjs
+          node --check v020/preload.cjs
+          node --check v020/sprite.js
+          if ((Get-FileHash v020/assets/spritesheet.webp -Algorithm SHA256).Hash -ne '4E3081930637B04A48A6051D079F3FEFFA8F324E24BC5A6E8B8958E47F06DC4D') { throw 'Spritesheet hash mismatch' }
+      - name: Build isolated Windows x64 installer
+        run: node node_modules/electron-builder/out/cli/cli.js --projectDir v020 --win --x64 --publish never
+      - name: Record installer SHA-256
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem v020/release -Filter '*-setup.exe' -File)
           if ($files.Count -ne 1) { throw "Expected one installer, found $($files.Count)" }
           $hash = (Get-FileHash $files[0].FullName -Algorithm SHA256).Hash.ToLower()
-          "$hash  $($files[0].Name)" | Set-Content -Encoding utf8 release/SHA256SUMS.txt
+          "$hash  $($files[0].Name)" | Set-Content -Encoding utf8 v020/release/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Mianmian-Desktop-0.1.1-Windows-x64
+          name: Mianmian-Desktop-0.2.0-test-Windows-x64
           path: |
-            release/*.exe
-            release/SHA256SUMS.txt
+            v020/release/*-setup.exe
+            v020/release/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
