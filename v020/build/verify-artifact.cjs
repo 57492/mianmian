@@ -26,6 +26,7 @@ async function verify() {
   const archive = path.join(output, 'win-unpacked/resources/app.asar');
   const installer = path.join(output, 'Mianmian-Setup-0.2.2-x64.exe');
   const resedit = require('resedit'), asar = require('@electron/asar');
+  const extract = file => asar.extractFile(archive, file.split('/').join(path.sep));
   const resources = resedit.NtExecutableResource.from(resedit.NtExecutable.from(fs.readFileSync(exe)));
   const versions = resedit.Resource.VersionInfo.fromEntries(resources.entries);
   assert.equal(versions.length, 1);
@@ -46,12 +47,12 @@ async function verify() {
   const headerHash = sha((await readAsarHeader(archive)).header);
   const record = integrity.find(i => i.file.replaceAll('\\', '/').toLowerCase() === 'resources/app.asar');
   assert(record && record.alg === 'SHA256' && record.value === headerHash, 'Invalid embedded ASAR header hash');
-  const embedded = JSON.parse(asar.extractFile(archive, 'package.json'));
+  const embedded = JSON.parse(extract('package.json'));
   assert.equal(embedded.version, pkg.version);
   assert.equal(embedded.name, pkg.name);
   const payload = {};
   for (const file of pkg.build.files.filter(f => f !== 'package.json')) {
-    const data = asar.extractFile(archive, file);
+    const data = extract(file);
     assert.equal(sha(data), sha(fs.readFileSync(path.join(root, file))), `Payload differs: ${file}`);
     payload[file] = sha(data);
   }
