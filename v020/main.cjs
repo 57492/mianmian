@@ -29,6 +29,7 @@ function gazeTick() {
   if(direction!==lastGaze){lastGaze=direction;win.webContents.send('gaze',direction);}
 }
 function save() { try { fs.mkdirSync(path.dirname(settingsPath), {recursive:true}); fs.writeFileSync(settingsPath, JSON.stringify(settings)); } catch (e) { console.error('Could not save settings:',e.message); } }
+function savePosition() { if (win && !win.isDestroyed()) { const {x,y}=win.getBounds(); settings.position={x,y}; save(); } }
 function emitSettings() { if (controls && !controls.isDestroyed()) controls.webContents.send('settings', settings); }
 function row(n) { if (win && !win.isDestroyed()) win.webContents.send('row', n); }
 function rest(delay=0) { target=null; roamX=null; row(0); nextBeat=Date.now()+delay; }
@@ -121,14 +122,17 @@ ipcMain.on('control', (event, action, value)=>{
   if(action==='state' && ['idle','review','run','waiting','wave','failed'].includes(value)) {setMode('idle');row(({idle:0,review:8,run:7,waiting:6,wave:3,failed:5})[value]);}
 });
 app.whenReady().then(()=>{
-  win=new BrowserWindow({width:settings.width,height:Math.round(settings.width*208/192),transparent:true,frame:false,alwaysOnTop:true,resizable:false,skipTaskbar:false,backgroundColor:'#00000000',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});
+  const width=settings.width, height=Math.round(width*208/192), p=settings.position;
+  const position=p && Number.isFinite(p.x) && Number.isFinite(p.y) ? clampBounds({x:p.x,y:p.y,width,height}) : {};
+  win=new BrowserWindow({...position,width,height,transparent:true,frame:false,alwaysOnTop:true,resizable:false,skipTaskbar:false,backgroundColor:'#00000000',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:false}});
   win.setMenuBarVisibility(false); win.webContents.setWindowOpenHandler(()=>({action:'deny'})); win.webContents.on('will-navigate',e=>e.preventDefault());
   win.loadFile(path.join(__dirname,'index.html')); win.webContents.on('did-finish-load',()=>{applyScale(settings.width);if(!settings.visible)win.hide();lastGaze=-2;gazeTick();});
   win.on('system-context-menu',event=>{event.preventDefault();showMenu();});
-  win.on('will-move',()=>{roamX=null;pause();}); win.on('moved',()=>{roamX=null;resume(700);});
+  win.on('will-move',()=>{roamX=null;pause();}); win.on('moved',()=>{roamX=null;savePosition();resume(700);});
+  win.on('close',savePosition);
   const icon=nativeImage.createFromPath(path.join(__dirname,'assets','tray.png')); tray=new Tray(icon); tray.setToolTip('绵绵');
   tray.on('click',()=>setVisible(!settings.visible)); tray.on('right-click',()=>tray.popUpContextMenu(Menu.buildFromTemplate([{label:'显示',click:()=>setVisible(true)},{label:'隐藏',click:()=>setVisible(false)},{label:'设置',click:openControls},{type:'separator'},{label:'退出',click:()=>app.quit()}])));
   last=Date.now();tick=setInterval(roamTick,33); rest(400+Math.random()*800);
 });
-app.on('before-quit',()=>{clearInterval(tick);clearTimeout(resumeTimer);});
+app.on('before-quit',()=>{savePosition();clearInterval(tick);clearTimeout(resumeTimer);});
 app.on('window-all-closed',()=>app.quit());
