@@ -3,7 +3,7 @@
 const {app, BrowserWindow, Menu, Tray, nativeImage, screen, ipcMain} = require('electron');
 const fs = require('fs');
 const path = require('path');
-app.setPath('userData', path.join(__dirname, 'user-data'));
+app.setPath('userData', app.isPackaged ? path.join(app.getPath('appData'), 'mianmian-v020') : path.join(__dirname, 'user-data'));
 const settingsPath = path.join(app.getPath('userData'), 'poc-settings.json');
 const defaults = {width:160, visible:true, mode:'idle', gaze:true};
 let settings = {...defaults};
