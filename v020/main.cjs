@@ -3,7 +3,13 @@
 const {app, BrowserWindow, Menu, Tray, nativeImage, screen, ipcMain} = require('electron');
 const fs = require('fs');
 const path = require('path');
+const {isInstalledWindowsApp, createLoginStartup} = require('./login-startup.cjs');
+const installedWindows = isInstalledWindowsApp(app);
+// Determined only by the main-process build environment, never renderer input.
+const developerActionsEnabled = !app.isPackaged;
 app.setPath('userData', app.isPackaged ? path.join(app.getPath('appData'), 'mianmian-v020') : path.join(__dirname, 'user-data'));
+if (installedWindows && !app.requestSingleInstanceLock()) app.exit(0);
+const loginStartup = createLoginStartup(app, installedWindows);
 const settingsPath = path.join(app.getPath('userData'), 'poc-settings.json');
 const defaults = {width:160, visible:true, mode:'idle', gaze:true};
 let settings = {...defaults};
@@ -14,8 +20,9 @@ settings.gaze = settings.gaze !== false;
 let win, tray, controls, tick, nextBeat = 0, target = null, last = 0, paused = false, resumeTimer;
 let lastCursor=null, cursorChanged=0, following=false, followX=null, followY=null;
 let lastGaze=-2;
+let waveId = null, waveSequence = 0;
 function gazeTick() {
-  if(!win || win.isDestroyed() || !settings.visible) return;
+  if(!win || win.isDestroyed() || !settings.visible || waveId !== null) return;
   let direction=-1;
   if(settings.gaze) {
     const p=screen.getCursorScreenPoint(), b=win.getBounds();
@@ -30,8 +37,15 @@ function gazeTick() {
 }
 function save() { try { fs.mkdirSync(path.dirname(settingsPath), {recursive:true}); fs.writeFileSync(settingsPath, JSON.stringify(settings)); } catch (e) { console.error('Could not save settings:',e.message); } }
 function savePosition() { if (win && !win.isDestroyed()) { const {x,y}=win.getBounds(); settings.position={x,y}; save(); } }
-function emitSettings() { if (controls && !controls.isDestroyed()) controls.webContents.send('settings', settings); }
-function row(n) { if (win && !win.isDestroyed()) win.webContents.send('row', n); }
+function emitSettings(login = loginStartup.read()) { if (controls && !controls.isDestroyed()) controls.webContents.send('settings', {...settings, developerActions: developerActionsEnabled, loginStartup: login}); }
+function row(n) { if(!developerActionsEnabled && ![0,1,2].includes(n)) return; waveId=null; if (win && !win.isDestroyed()) win.webContents.send('row', n); }
+function waveOnce() {
+  if (waveId !== null || !settings.visible || !win || win.isDestroyed()) return;
+  clearTimeout(resumeTimer); paused=false;
+  target=null; roamX=null; following=false;
+  waveId=++waveSequence;
+  win.webContents.send('wave-once', waveId);
+}
 function rest(delay=0) { target=null; roamX=null; row(0); nextBeat=Date.now()+delay; }
 // Hermes exponential pause, rest chance, room bias, and minimum stroll distance.
 function dwell() { return Math.min(13000, Math.max(1500, -Math.log(1-Math.random())*4200)); }
@@ -46,7 +60,7 @@ function applyScale(width) {
 function setVisible(on) { settings.visible=Boolean(on); if(settings.visible) win.showInactive(); else {win.hide();rest();} save(); emitSettings(); }
 function setMode(mode) { if(!['idle','roam','follow'].includes(mode)) return; settings.mode=mode; following=false; lastCursor=null; rest(mode==='roam'?500:0); save(); emitSettings(); }
 function pause() { paused=true; following=false; clearTimeout(resumeTimer); rest(); }
-function resume(delay=700) { clearTimeout(resumeTimer); resumeTimer=setTimeout(()=>{paused=false;if(settings.mode==='roam')rest(400+Math.random()*800);if(settings.mode==='follow'){lastCursor=null;cursorChanged=Date.now();}},delay); }
+function resume(delay=700) { clearTimeout(resumeTimer); resumeTimer=setTimeout(()=>{paused=false;if(waveId!==null)return;if(settings.mode==='roam')rest(400+Math.random()*800);if(settings.mode==='follow'){lastCursor=null;cursorChanged=Date.now();}},delay); }
 function followTick(now,dt) {
   const area=screen.getPrimaryDisplay().workArea, p=screen.getCursorScreenPoint(), b=win.getBounds();
   if(p.x<area.x || p.x>=area.x+area.width || p.y<area.y || p.y>=area.y+area.height) {if(following){following=false;row(0);} return;}
@@ -72,7 +86,7 @@ let followDirection=0;
 function roamTick() {
   const now=Date.now(); const dt=Math.min(.05, Math.max(0,(now-last)/1000)); last=now;
   gazeTick();
-  if(!win || win.isDestroyed() || settings.mode==='idle' || !settings.visible || paused) return;
+  if(!win || win.isDestroyed() || settings.mode==='idle' || !settings.visible || paused || waveId !== null) return;
   if(settings.mode==='follow') {followTick(now,dt);return;}
   const b=win.getBounds(), a=workArea(b), min=a.x, max=a.x+a.width-b.width;
   if(target===null) {
@@ -107,9 +121,10 @@ function showMenu() {
 }
 function openControls() {
   if(controls && !controls.isDestroyed()) {controls.show();return;}
-  controls=new BrowserWindow({width:340,height:340,title:'绵绵设置',resizable:false,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+  controls=new BrowserWindow({width:340,height:440,title:'绵绵设置',resizable:false,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
   controls.setMenuBarVisibility(false); controls.loadFile(path.join(__dirname,'settings.html'));
-  controls.webContents.on('did-finish-load',emitSettings);
+  controls.webContents.on('did-finish-load',()=>emitSettings());
+  controls.on('focus',()=>emitSettings());
   controls.on('closed',()=>{controls=null;});
 }
 ipcMain.on('control', (event, action, value)=>{
@@ -118,8 +133,17 @@ ipcMain.on('control', (event, action, value)=>{
   if(action==='visible') setVisible(value);
   if(action==='mode') setMode(value);
   if(action==='gaze') {settings.gaze=Boolean(value);save();emitSettings();gazeTick();}
-  if(action==='state' && ['idle','review','run','waiting','wave','failed'].includes(value)) {setMode('idle');row(({idle:0,review:8,run:7,waiting:6,wave:3,failed:5})[value]);}
+  if(action==='loginStartup' && event.sender.id===controls?.webContents.id && typeof value==='boolean') emitSettings(loginStartup.set(value));
+  if(action==='animation-finished' && event.sender.id===win.webContents.id && waveId!==null && value===waveId) {
+    rest(700); lastGaze=-2; lastCursor=null; cursorChanged=Date.now();
+    win.webContents.send('gaze',-1);
+  }
+  if(action==='state' && value==='wave') waveOnce();
+  if(action==='wave') waveOnce();
+  if(action==='state' && value==='idle') {setMode('idle');row(0);}
+  if(developerActionsEnabled && action==='state' && ['review','run','waiting','failed'].includes(value)) {setMode('idle');row(({review:8,run:7,waiting:6,failed:5})[value]);}
 });
+app.on('second-instance',()=>{if(installedWindows && win && !win.isDestroyed()){win.show();win.focus();}});
 app.whenReady().then(()=>{
   const width=settings.width, height=Math.round(width*208/192), p=settings.position;
   const position=p && Number.isFinite(p.x) && Number.isFinite(p.y) ? clampBounds({x:p.x,y:p.y,width,height}) : {};
@@ -133,5 +157,5 @@ app.whenReady().then(()=>{
   tray.on('click',()=>setVisible(!settings.visible)); tray.on('right-click',()=>tray.popUpContextMenu(Menu.buildFromTemplate([{label:'显示',click:()=>setVisible(true)},{label:'隐藏',click:()=>setVisible(false)},{label:'设置',click:openControls},{type:'separator'},{label:'退出',click:()=>app.quit()}])));
   last=Date.now();tick=setInterval(roamTick,33); rest(400+Math.random()*800);
 });
-app.on('before-quit',()=>{savePosition();clearInterval(tick);clearTimeout(resumeTimer);});
+app.on('before-quit',()=>{row(0);savePosition();clearInterval(tick);clearTimeout(resumeTimer);});
 app.on('window-all-closed',()=>app.quit());

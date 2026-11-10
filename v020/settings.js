@@ -1,7 +1,12 @@
 const visible=document.getElementById('visible'), size=document.getElementById('size'), mode=document.getElementById('mode'), gaze=document.getElementById('gaze');
-window.pet.onSettings(s=>{visible.checked=s.visible;mode.value=s.mode;gaze.checked=s.gaze;size.value=s.width;document.getElementById('sizeLabel').textContent=`${s.width} px`;});
+const loginStartup=document.getElementById('loginStartup'), loginStatus=document.getElementById('loginStatus');
+const wave=document.getElementById('wave'), developerState=document.getElementById('developerState'), state=document.getElementById('state');
+let developerActions=false;
+window.pet.onSettings(s=>{visible.checked=s.visible;mode.value=s.mode;gaze.checked=s.gaze;size.value=s.width;document.getElementById('sizeLabel').textContent=`${s.width} px`;loginStartup.checked=s.loginStartup?.enabled===true;loginStartup.disabled=!s.loginStartup?.supported;loginStatus.textContent=s.loginStartup?.message||'';developerActions=s.developerActions===true;developerState.hidden=!developerActions;state.disabled=!developerActions;wave.disabled=false;});
+wave.addEventListener('click',()=>window.pet.control('wave'));
+loginStartup.addEventListener('change',()=>{loginStartup.disabled=true;window.pet.control('loginStartup',loginStartup.checked);});
 visible.addEventListener('change',()=>window.pet.control('visible',visible.checked));
 size.addEventListener('input',()=>window.pet.control('size',Number(size.value)));
 mode.addEventListener('change',()=>window.pet.control('mode',mode.value));
 gaze.addEventListener('change',()=>window.pet.control('gaze',gaze.checked));
-document.getElementById('state').addEventListener('change',e=>window.pet.control('state',e.target.value));
+state.addEventListener('change',e=>{if(developerActions)window.pet.control('state',e.target.value);});

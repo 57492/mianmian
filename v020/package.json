@@ -1,20 +1,35 @@
 {
   "name": "mianmian-desktop-v020-test",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
-  "description": "绵绵 Desktop V0.2 测试版",
+  "description": "绵绵桌面伙伴 Windows 测试版",
   "author": "Mianmian Desktop contributors",
   "main": "main.cjs",
   "devDependencies": { "electron": "44.9.1", "electron-builder": "26.15.3" },
   "build": {
     "appId": "local.mianmian.desktop.v020.test",
     "productName": "绵绵",
+    "executableName": "Mianmian",
     "asar": true,
     "npmRebuild": false,
-    "files": ["main.cjs", "preload.cjs", "index.html", "sprite.js", "controls.js", "settings.html", "settings.js", "assets/pet.json", "assets/spritesheet.webp", "assets/spritesheet-B.webp", "assets/large-candidate/spritesheet-300.webp", "assets/tray.png", "upstream/LICENSE", "package.json"],
+    "files": ["main.cjs", "login-startup.cjs", "preload.cjs", "index.html", "sprite.js", "controls.js", "settings.html", "settings.js", "assets/pet.json", "assets/spritesheet.webp", "assets/spritesheet-B.webp", "assets/large-candidate/spritesheet-300.webp", "assets/tray.png", "upstream/LICENSE", "package.json"],
     "directories": { "output": "release" },
     "win": { "icon": "build/icon.ico", "target": [{ "target": "nsis", "arch": ["x64"] }] },
-    "nsis": { "oneClick": false, "perMachine": false, "allowElevation": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true },
-    "artifactName": "Mianmian-Setup-0.2.1-${arch}.${ext}"
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "shortcutName": "绵绵",
+      "uninstallDisplayName": "绵绵",
+      "installerLanguages": ["zh_CN"],
+      "language": "2052",
+      "displayLanguageSelector": false,
+      "include": "build/installer.nsh"
+    },
+    "artifactName": "Mianmian-Setup-${version}-${arch}.${ext}"
   }
 }

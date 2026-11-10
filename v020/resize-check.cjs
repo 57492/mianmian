@@ -13,7 +13,7 @@ for (const dimension of ['width', 'height']) {
 }
 const context = vm.createContext({
   document: {visibilityState: 'visible', getElementById: () => canvas, addEventListener: () => {}},
-  window: {pet: {onRow: () => {}, onGaze: () => {}, onSize: callback => {sizeHandlers.push(callback);}, onClarity: () => {}, control: () => {}}, addEventListener: () => {}},
+  window: {pet: {onRow: () => {}, onOneShot: () => {}, onGaze: () => {}, onSize: callback => {sizeHandlers.push(callback);}, onClarity: () => {}, control: () => {}}, addEventListener: () => {}},
   Image: class {complete = true; naturalWidth = 1280; addEventListener() {}},
   devicePixelRatio: 1, performance: {now: () => 0},
   requestAnimationFrame: () => 1, setTimeout: () => 1, clearTimeout: () => {},
