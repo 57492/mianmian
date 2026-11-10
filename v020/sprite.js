@@ -7,7 +7,8 @@ const width = 160, height = Math.round(208 * width / 192);
 canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
 canvas.style.width = `${width}px`; canvas.style.height = `${height}px`;
 // The B atlas is pre-resampled per cell to the 160px default display size.
-const image = new Image(); image.src = 'assets/spritesheet-B.webp';
+const imageB = new Image(); imageB.src = 'assets/spritesheet-B.webp';
+const imageLarge = new Image(); imageLarge.src = 'assets/large-candidate/spritesheet-300.webp';
 let row = 0, frame = 0, activeRow = -1, drawnFrame = -1, drawnRow = -1;
 let gazeDirection = -1;
 let lastStep = performance.now(), raf = 0, wakeTimer = 0;
@@ -25,20 +26,26 @@ function render(now) {
   const stepMs = loopMs / count;
   if (now - lastStep >= stepMs) { frame += 1; lastStep = now; }
   frame %= count;
+  const large = canvas.clientWidth >= 200;
+  const image = large ? imageLarge : imageB;
   if (!image.complete || image.naturalWidth <= 0) return;
+  const cellWidth = large ? 300 : 160, cellHeight = large ? 325 : 173;
   const displayRow = row === 0 && gazeDirection >= 0 ? 9 + Math.floor(gazeDirection / 8) : row;
   const displayFrame = row === 0 && gazeDirection >= 0 ? gazeDirection % 8 : row === 0 ? 0 : frame;
   if (displayFrame !== drawnFrame || displayRow !== drawnRow) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(image, displayFrame * 160, displayRow * 173, 160, 173, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(image, displayFrame * cellWidth, displayRow * cellHeight, cellWidth, cellHeight, 0, 0, canvas.width, canvas.height);
     drawnFrame = displayFrame; drawnRow = displayRow;
   }
   scheduleFrame(Math.max(0, stepMs - (now - lastStep)));
 }
 function kick() { if (wakeTimer) { clearTimeout(wakeTimer); wakeTimer = 0; } scheduleFrame(); }
-image.addEventListener('load', kick);
+imageB.addEventListener('load', kick);
+imageLarge.addEventListener('load', kick);
 window.pet.onRow(next => { row = next; kick(); });
 window.pet.onGaze(next => { gazeDirection = next; kick(); });
+// A Canvas backing-store resize erases the current frame, even if its index stays the same.
+window.pet.onSize(() => { drawnFrame = -1; kick(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastStep = performance.now(); drawnFrame = -1; kick(); } });
 scheduleFrame();

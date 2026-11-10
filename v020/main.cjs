@@ -115,7 +115,6 @@ function openControls() {
 ipcMain.on('control', (event, action, value)=>{
   if(!win || ![win.webContents.id,controls?.webContents.id].includes(event.sender.id)) return;
   if(action==='size') applyScale(value);
-  if(action==='wheel' && Number.isFinite(value)) applyScale(settings.width*Math.exp(-value*.0015));
   if(action==='visible') setVisible(value);
   if(action==='mode') setMode(value);
   if(action==='gaze') {settings.gaze=Boolean(value);save();emitSettings();gazeTick();}
